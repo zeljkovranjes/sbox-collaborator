@@ -65,8 +65,7 @@ public sealed class SettingsPage : Page
 			automatic.Layout.Add( UiStyle.Mono( new Label( UiStyle.Breakable( $"Reserved now: {string.Join( ", ", held )}" ), automatic ) { WordWrap = true } ) );
 
 		var security = AddCard( host, layout, "shield", "Access key" );
-		var protectedKey = !Settings.InMemory;
-		security.Layout.Add( UiStyle.Muted( new Label( protectedKey
+		security.Layout.Add( UiStyle.Muted( new Label( Settings.TokenSaved
 			? $"Stored encrypted ({SecureStore.Method}): copying the editor's settings elsewhere doesn't copy a usable key."
 			: "Kept for this session only.", security ) { WordWrap = true }, small: true ) );
 	}

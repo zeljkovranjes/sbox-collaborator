@@ -206,12 +206,12 @@ public sealed class TasksPage : Page
 			branchRow.Spacing = 6;
 			branchRow.Add( new IconLabel( box, "call_split", Theme.Green ) );
 			branchRow.Add( UiStyle.Mono( new Label( UiStyle.Breakable( t.SuggestedBranch ), box ) { WordWrap = true }, Theme.Green ), 1 );
-			var command = CollabSession.BranchCommand( t );
-			branchRow.Add( UiStyle.Icon( box, "content_copy", () =>
-			{
-				CollabSession.CopyToClipboard( command );
-				CollabSession.SetStatus( $"Copied: {command}", Theme.Green );
-			}, $"Copy “{command}”", 24 ) );
+			if ( CollabSession.BranchCommand( t ) is { } command )
+				branchRow.Add( UiStyle.Icon( box, "content_copy", () =>
+				{
+					CollabSession.CopyToClipboard( command );
+					CollabSession.SetStatus( $"Copied: {command}", Theme.Green );
+				}, $"Copy “{command}”", 24 ) );
 		}
 
 		if ( !CollabSession.CanWrite )
@@ -312,5 +312,5 @@ public sealed class TasksPage : Page
 
 	private static void AskTakeOver( TaskItem t )
 		=> Dialog.AskString( reason => _ = CollabSession.ClaimTaskAsync( t, force: true, reason: reason ),
-			$"#{t.Id} belongs to {t.OwnerName ?? t.OwnerId}. Why are you taking it over? They get a handoff message.", okay: "Take over", title: "Take over task" );
+			UiStyle.Literal( $"#{t.Id} belongs to {t.OwnerName ?? t.OwnerId}. Why are you taking it over? They get a handoff message." ), okay: "Take over", title: "Take over task" );
 }

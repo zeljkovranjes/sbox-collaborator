@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Collaborator.EditorTools.Net;
 using Collaborator.EditorTools.UI;
 
@@ -590,16 +591,23 @@ public static partial class CollabSession
 		{
 			var command = BranchCommand( claimed );
 			CopyToClipboard( command );
-			Toasts.Show( $"Claimed #{claimed.Id}", $"Branch: {claimed.SuggestedBranch} ({command} copied)", "assignment_ind", Theme.Green, 8 );
+			var copied = command is null ? "no command copied: the name isn't safe to paste into a terminal" : $"{command} copied";
+			Toasts.Show( $"Claimed #{claimed.Id}", $"Branch: {claimed.SuggestedBranch} ({copied})", "assignment_ind", Theme.Green, 8 );
 		}
 		return claimed;
 	}
 
-	/// <summary>The git command to get onto the task's branch (create it unless you're already there).</summary>
+	/// <summary>Letters, digits and separators only: nothing a shell or git reads as syntax or an option.</summary>
+	private static readonly Regex PasteableBranch = new( @"^[\p{L}\p{N}][\p{L}\p{N}._/+#@-]*\z", RegexOptions.CultureInvariant );
+
+	/// <summary>
+	/// The git command to get onto the task's branch (create it unless you're already there). Null when
+	/// there is no branch, or when its name, which any teammate can set, isn't safe to paste into a terminal.
+	/// </summary>
 	public static string BranchCommand( TaskItem task )
 	{
 		var branch = task.SuggestedBranch ?? task.Branch;
-		if ( string.IsNullOrEmpty( branch ) )
+		if ( branch is null || !PasteableBranch.IsMatch( branch ) )
 			return null;
 		return string.Equals( ProjectPaths.GitBranch(), branch, StringComparison.Ordinal ) ? $"git pull" : !string.IsNullOrEmpty( task.Branch ) ? $"git switch {branch}" : $"git switch -c {branch}";
 	}

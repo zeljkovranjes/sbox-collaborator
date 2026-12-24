@@ -28,7 +28,7 @@ public sealed class AvatarStack : Widget
 		_people = people;
 		var shown = Math.Min( people.Count, Max ) + (people.Count > Max ? 1 : 0);
 		FixedWidth = shown == 0 ? 0 : ChipSize + (shown - 1) * Step + 2;
-		ToolTip = people.Count == 0 ? null : string.Join( "\n", people.Select( p => p.Tip ) );
+		ToolTip = people.Count == 0 ? null : UiStyle.Literal( string.Join( "\n", people.Select( p => p.Tip ) ) );
 		Update();
 	}
 

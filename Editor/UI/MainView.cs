@@ -192,7 +192,7 @@ public sealed class MainView : Widget
 		};
 		_connectionDot.Color = color;
 		_connectionDot.Pulse = state == ConnectionState.Online && CollabSession.Live;
-		_connectionDot.ToolTip = $"{tip}\n{Settings.ServerUrl}";
+		_connectionDot.ToolTip = UiStyle.Literal( $"{tip}\n{Settings.ServerUrl}" );
 
 		_offlineBanner.Visible = state == ConnectionState.Offline;
 		var reason = string.IsNullOrWhiteSpace( CollabSession.LastError ) ? "Can't reach the server." : CollabSession.LastError.TrimEnd( '.' ) + ".";
@@ -212,7 +212,7 @@ public sealed class MainView : Widget
 
 		_statusDot.Color = CollabSession.Busy ? Theme.Yellow : CollabSession.StatusColor;
 		_status.Text = CollabSession.StatusText;
-		_status.ToolTip = CollabSession.StatusText;
+		_status.ToolTip = UiStyle.Literal( CollabSession.StatusText );
 		_refreshed.Text = CollabSession.LastRefresh is { } at ? $"updated {UiStyle.Clock( at )}" : "";
 	}
 

@@ -237,15 +237,15 @@ public sealed class SignInView : Widget
 		var url = CollabClient.NormalizeAddress( typed );
 		if ( url is null )
 		{
-			ShowError( typed.Length == 0 ? "Enter the server's domain or IP address." : "That doesn't look like an address. Plain http:// only works for IP addresses and localhost." );
+			ShowError( typed.Length == 0 ? "Enter the server's domain or IP address." : "That address can't be used. Plain http:// only works for localhost and private network addresses; anywhere else your access key could be read on the way, so use https://." );
 			return;
 		}
 		ShowError( null );
 		SetBusy( true, "Checking…" );
 
 		var (info, error, finalUrl) = await ProbeAsync( url );
-		// An IP typed without a scheme is usually plain HTTP on a LAN: try that before giving up.
-		if ( info is null && !typed.Contains( "://" ) && Uri.TryCreate( url, UriKind.Absolute, out var uri ) && CollabClient.IsLocalOrIp( uri.Host ) )
+		// A LAN address typed without a scheme is usually plain HTTP: try that before giving up.
+		if ( info is null && !typed.Contains( "://" ) && Uri.TryCreate( url, UriKind.Absolute, out var uri ) && CollabClient.IsLocalAddress( uri.Host ) )
 		{
 			var http = "http://" + url["https://".Length..];
 			var (info2, _, final2) = await ProbeAsync( http );

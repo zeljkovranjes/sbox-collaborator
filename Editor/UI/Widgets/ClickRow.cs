@@ -19,7 +19,7 @@ public sealed class ClickRow : Widget
 		Layout.Spacing = UiStyle.RowSpacing;
 		MouseTracking = true;
 		Cursor = clicked is null ? CursorShape.Arrow : CursorShape.Finger;
-		ToolTip = tooltip;
+		ToolTip = UiStyle.Literal( tooltip );
 	}
 
 	public bool Selected

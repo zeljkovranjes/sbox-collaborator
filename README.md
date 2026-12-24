@@ -69,8 +69,10 @@ The editor registers itself on the server as an `sbox-editor` agent session, lin
 project to a server project by its package ident, and keeps a live event stream (SSE) open so
 teammates' tasks, reservations and messages appear immediately. Reservations warn, they never lock.
 Your personal access key is stored encrypted outside your project (Windows DPAPI, macOS Keychain,
-Linux keyring, or an encrypted file), so it can never end up in git; the server key is not stored at
-all. If the connection drops, the window shows it and reconnects by itself.
+Linux keyring, or an encrypted file), so it can never end up in git; if none of those work it is kept
+only until the editor closes. The server key is not stored at all. The server must use HTTPS; plain
+`http://` is accepted only for localhost and private network addresses. If the connection drops, the
+window shows it and reconnects by itself.
 
 ## Multiplayer
 

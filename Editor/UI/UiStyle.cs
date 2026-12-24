@@ -23,6 +23,12 @@ public static class UiStyle
 	public static string Breakable( string text ) => string.IsNullOrEmpty( text ) ? text
 		: System.Text.RegularExpressions.Regex.Replace( text, "([_./\\\\-])", "$1​" );
 
+	/// <summary>
+	/// Text for a label or tooltip, shown as written. Qt renders a string as HTML once it finds a tag
+	/// or an escaped "&lt;" in it; a zero-width space after every '&lt;' and '&amp;' prevents both.
+	/// </summary>
+	public static string Literal( string text ) => text?.Replace( "<", "<\u200B" ).Replace( "&", "&\u200B" );
+
 	/// <summary>Inputs sit on the cards' dark gray; a darker fill and a thin edge keep them visible as inputs.</summary>
 	public static T Framed<T>( T input, float height = ControlHeight ) where T : Widget
 	{

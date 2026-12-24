@@ -15,8 +15,9 @@ namespace Collaborator.EditorTools.Session;
 /// <item>Anywhere those are unavailable: AES-256-GCM with a random key in a per-user file readable
 /// only by the owner (<c>aes:&lt;base64&gt;</c>).</item>
 /// </list>
-/// Copying the editor settings to another machine or account gives nothing usable. Values saved
-/// by older versions (plain text) keep working and are re-saved protected.
+/// Copying the editor settings to another machine or account gives nothing usable. When none of them
+/// works the key is not stored at all. Values saved by older versions (plain text) keep working and
+/// are re-saved protected.
 /// </summary>
 public static class SecureStore
 {
@@ -47,7 +48,10 @@ public static class SecureStore
 		return "encrypted key file";
 	}
 
-	/// <summary>The value to store in the editor settings: an encrypted value or a keyring reference.</summary>
+	/// <summary>
+	/// The value to store in the editor settings: an encrypted value or a keyring reference, or null
+	/// when the key can't be protected here and so must not be written to disk.
+	/// </summary>
 	public static string Protect( string plain )
 	{
 		if ( string.IsNullOrEmpty( plain ) )
@@ -68,7 +72,7 @@ public static class SecureStore
 		{
 			// fall through to the key file
 		}
-		return ProtectWithKeyFile( plain ) ?? plain;
+		return ProtectWithKeyFile( plain );
 	}
 
 	/// <summary>The plain value from what was stored (older plain values pass through unchanged).</summary>
@@ -169,9 +173,12 @@ public static class SecureStore
 			return null;
 		Directory.CreateDirectory( Path.GetDirectoryName( path )! );
 		var key = RandomNumberGenerator.GetBytes( 32 );
-		File.WriteAllBytes( path, key );
+		// Owner-only from the moment it exists, not after a later chmod.
+		var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
 		if ( !OperatingSystem.IsWindows() )
-			File.SetUnixFileMode( path, UnixFileMode.UserRead | UnixFileMode.UserWrite );
+			options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+		using var file = new FileStream( path, options );
+		file.Write( key );
 		return key;
 	}
 

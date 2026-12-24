@@ -1,3 +1,5 @@
+using Collaborator.EditorTools.Net;
+
 namespace Collaborator.EditorTools.Session;
 
 /// <summary>
@@ -39,26 +41,38 @@ public static class Settings
 	public static string ServerUrl
 	{
 		get => GetUser( ServerKey );
-		set => SetUser( ServerKey, value );
+		set
+		{
+			// A key belongs to the server that issued it: it must not follow to another address.
+			if ( value != ServerUrl && !string.IsNullOrEmpty( GetUser( TokenKey ) ) )
+				Token = "";
+			SetUser( ServerKey, value );
+		}
 	}
 
-	/// <summary>The personal access key (<c>sbc_…</c>). The server key used to join is never stored.</summary>
 	private static string _cachedStored;
 	private static string _cachedPlain;
 
+	/// <summary>The key when this machine has no way to store it encrypted: kept until the editor closes.</summary>
+	private static string _sessionToken;
+
+	/// <summary>False when the access key is only held in memory.</summary>
+	public static bool TokenSaved => Memory is null && string.IsNullOrEmpty( _sessionToken );
+
+	/// <summary>The personal access key (<c>sbc_…</c>). The server key used to join is never stored.</summary>
 	public static string Token
 	{
 		get
 		{
 			var stored = GetUser( TokenKey );
-			if ( Memory is not null || string.IsNullOrEmpty( stored ) )
+			if ( Memory is not null )
 				return stored;
-			// Keys saved by older versions are plain text: encrypt them on first read.
+			if ( string.IsNullOrEmpty( stored ) )
+				return _sessionToken;
+			// Keys saved by older versions are plain text: replace them on first read.
 			if ( !SecureStore.IsProtected( stored ) )
 			{
-				var protectedValue = SecureStore.Protect( stored );
-				if ( protectedValue != stored )
-					SetUser( TokenKey, protectedValue );
+				Token = stored;
 				return stored;
 			}
 			if ( stored != _cachedStored )
@@ -68,7 +82,20 @@ public static class Settings
 			}
 			return _cachedPlain;
 		}
-		set => SetUser( TokenKey, Memory is not null ? value : SecureStore.Protect( value ) );
+		set
+		{
+			if ( Memory is not null )
+			{
+				SetUser( TokenKey, value );
+				return;
+			}
+			var stored = SecureStore.Protect( value );
+			SetUser( TokenKey, stored );
+			_sessionToken = stored is null ? value : null;
+			// A keyring reference reads the same for every key, so the cache must follow each change.
+			_cachedStored = stored;
+			_cachedPlain = value;
+		}
 	}
 
 	/// <summary>Display name of the signed-in developer, shown before the server answers.</summary>
@@ -113,7 +140,8 @@ public static class Settings
 		set => ProjectCookie.Set( "collaborator.share.playtests", value );
 	}
 
-	public static bool HasCredentials => !string.IsNullOrEmpty( ServerUrl ) && !string.IsNullOrEmpty( Token );
+	/// <summary>A saved address that is no longer allowed (plain HTTP over the internet) doesn't count.</summary>
+	public static bool HasCredentials => CollabClient.NormalizeAddress( ServerUrl ) is not null && !string.IsNullOrEmpty( Token );
 
 	public static void ClearCredentials()
 	{

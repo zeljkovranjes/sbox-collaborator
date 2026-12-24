@@ -84,7 +84,7 @@ public sealed class FilesPage : Page
 			SetResult( $"{c.Reservation?.DeveloperName ?? "A teammate"} already has {c.Reservation?.Path}. {c.Message}", Theme.Yellow );
 			if ( result.Reserved.Count == 0 )
 			{
-				Dialog.AskConfirm( () => _ = Force( paths, reason ), $"{c.Reservation?.DeveloperName ?? "A teammate"} has {c.Reservation?.Path} reserved. Reserve anyway? They will be told." );
+				Dialog.AskConfirm( () => _ = Force( paths, reason ), UiStyle.Literal( $"{c.Reservation?.DeveloperName ?? "A teammate"} has {c.Reservation?.Path} reserved. Reserve anyway? They will be told." ) );
 				return;
 			}
 		}

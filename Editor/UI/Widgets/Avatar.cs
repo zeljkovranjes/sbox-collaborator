@@ -19,7 +19,7 @@ public sealed class Avatar : Widget
 		_online = online;
 		_status = status;
 		_initials = Initials( id, name );
-		ToolTip = online ? $"{name} is online" : $"{name} is offline";
+		ToolTip = UiStyle.Literal( online ? $"{name} is online" : $"{name} is offline" );
 	}
 
 	public static string Initials( string id, string name )

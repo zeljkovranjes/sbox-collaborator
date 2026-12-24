@@ -145,7 +145,7 @@ function TokenFrom([string]$text) {
 Invoke-ServerCli @("developer", "add", "gate", "--name", "Gate Dev", "--admin") | Out-Null
 Invoke-ServerCli @("developer", "add", "mate", "--name", "Teammate") | Out-Null
 Invoke-ServerCli @("project", "create", "collabgate", "--name", "Collab Gate", "--kind", "game", "--ident", "collabgate", "--repo", "gatefixture/collabgate") | Out-Null
-$adminKey  = TokenFrom (Invoke-ServerCli @("key", "create", "gate", "--name", "gate approver"))
+$adminKey  = TokenFrom (Invoke-ServerCli @("key", "create", "gate", "--name", "gate approver", "--scopes", "admin"))   # only an admin key may approve an editor sign-in
 $mateKey   = TokenFrom (Invoke-ServerCli @("key", "create", "mate", "--name", "teammate codex"))
 $serverKey = TokenFrom (Invoke-ServerCli @("server-key", "create", "--name", "gate", "--uses", "5"))
 @{ admin = $adminKey; mate = $mateKey; serverKey = $serverKey; url = $baseUrl } | ConvertTo-Json | Set-Content (Join-Path $srvDir "keys.json")

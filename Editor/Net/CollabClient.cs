@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 
@@ -13,8 +14,11 @@ namespace Collaborator.EditorTools.Net;
 /// </summary>
 public sealed class CollabClient
 {
+	// Redirects are never followed: a request body can hold a server key or device code, which would be
+	// sent on to wherever the redirect points.
 	private static readonly HttpClient Http = new( new SocketsHttpHandler
 	{
+		AllowAutoRedirect = false,
 		PooledConnectionLifetime = TimeSpan.FromMinutes( 5 ),
 		AutomaticDecompression = DecompressionMethods.All,
 	} )
@@ -23,6 +27,7 @@ public sealed class CollabClient
 	/// <summary>Long-lived requests (the event stream) must not hit the normal timeout.</summary>
 	internal static readonly HttpClient StreamHttp = new( new SocketsHttpHandler
 	{
+		AllowAutoRedirect = false,
 		PooledConnectionLifetime = TimeSpan.FromMinutes( 30 ),
 	} )
 	{ Timeout = Timeout.InfiniteTimeSpan };
@@ -44,8 +49,8 @@ public sealed class CollabClient
 
 	/// <summary>
 	/// Turns what a person typed (<c>mcp.example.com</c>, <c>192.168.1.5:8080</c>, a full URL) into
-	/// a base URL. HTTPS unless the address is an IP or localhost, where plain HTTP is allowed
-	/// when the person wrote it.
+	/// a base URL. HTTPS, except that plain HTTP is allowed when the person wrote it and the address
+	/// is local (<see cref="IsLocalAddress"/>): the access key travels with every request.
 	/// </summary>
 	public static string NormalizeAddress( string input )
 	{
@@ -56,13 +61,35 @@ public sealed class CollabClient
 			text = "https://" + text;
 		if ( !Uri.TryCreate( text, UriKind.Absolute, out var uri ) || (uri.Scheme != "https" && uri.Scheme != "http") )
 			return null;
-		if ( uri.Scheme == "http" && !IsLocalOrIp( uri.Host ) )
+		if ( uri.Scheme == "http" && !IsLocalAddress( uri.Host ) )
 			return null;
 		var path = uri.AbsolutePath.TrimEnd( '/' );
 		return $"{uri.Scheme}://{uri.Authority}{path}";
 	}
 
-	public static bool IsLocalOrIp( string host ) => host == "localhost" || IPAddress.TryParse( host.Trim( '[', ']' ), out _ );
+	/// <summary>
+	/// Localhost, or an IP address that isn't reachable over the internet: loopback, private,
+	/// link-local, or shared address space (100.64.0.0/10, used by Tailscale).
+	/// </summary>
+	public static bool IsLocalAddress( string host )
+	{
+		if ( host == "localhost" )
+			return true;
+		if ( !IPAddress.TryParse( host.Trim( '[', ']' ), out var ip ) )
+			return false;
+		if ( ip.IsIPv4MappedToIPv6 )
+			ip = ip.MapToIPv4();
+		if ( IPAddress.IsLoopback( ip ) || ip.IsIPv6LinkLocal || ip.IsIPv6UniqueLocal )
+			return true;
+		if ( ip.AddressFamily != AddressFamily.InterNetwork )
+			return false;
+		var b = ip.GetAddressBytes();
+		return b[0] == 10
+			|| (b[0] == 172 && b[1] is >= 16 and <= 31)
+			|| (b[0] == 192 && b[1] == 168)
+			|| (b[0] == 169 && b[1] == 254)
+			|| (b[0] == 100 && b[1] is >= 64 and <= 127);
+	}
 
 	// ------------------------------------------------------------------ requests
 
@@ -99,6 +126,8 @@ public sealed class CollabClient
 
 		using ( response )
 		{
+			if ( (int)response.StatusCode is >= 300 and < 400 )
+				throw new CollabException( "redirect", $"This address redirects to {response.Headers.Location?.ToString() ?? "another one"}. Use the server's own address.", (int)response.StatusCode );
 			var text = await response.Content.ReadAsStringAsync( cancel ).ConfigureAwait( false );
 			return Unwrap<T>( response.StatusCode, text );
 		}
